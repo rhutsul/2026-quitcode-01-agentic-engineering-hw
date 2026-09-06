@@ -33,6 +33,10 @@ type Ticket = {
   priority: Priority;
 };
 
+const ISSUE_MIN_LENGTH = 10;
+
+type FieldErrors = Partial<Record<"customer" | "address" | "issue", string>>;
+
 const getSeverity = (ticket: Ticket): Severity =>
   ticket.priority === "High" || ticket.issue.toLowerCase().includes("oos")
     ? "Critical"
@@ -43,6 +47,7 @@ const STORAGE_KEY = "fiber-ticket-desk.tickets";
 export default function Home() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   // Load persisted tickets once the component has mounted in the browser.
   // Reading localStorage during the initial render would differ from the
@@ -83,16 +88,43 @@ export default function Home() {
     const form = event.currentTarget;
     const data = new FormData(form);
 
+    const customer = String(data.get("customer") ?? "").trim();
+    const address = String(data.get("address") ?? "").trim();
+    const issue = String(data.get("issue") ?? "").trim();
+    const priority = (data.get("priority") as Priority) || "Normal";
+
+    const nextErrors: FieldErrors = {};
+    if (!customer) nextErrors.customer = "Customer is required.";
+    if (!address) nextErrors.address = "Address is required.";
+    if (issue.length < ISSUE_MIN_LENGTH) {
+      nextErrors.issue = `Issue must be at least ${ISSUE_MIN_LENGTH} characters.`;
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
     const ticket: Ticket = {
       id: crypto.randomUUID(),
-      customer: String(data.get("customer") ?? "").trim(),
-      address: String(data.get("address") ?? "").trim(),
-      issue: String(data.get("issue") ?? "").trim(),
-      priority: (data.get("priority") as Priority) || "Normal",
+      customer,
+      address,
+      issue,
+      priority,
     };
 
     setTickets((prev) => [...prev, ticket]);
     form.reset();
+  };
+
+  const clearFieldError = (field: keyof FieldErrors) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   };
 
   return (
@@ -112,12 +144,34 @@ export default function Home() {
         <PHeading tag="h2" size="md">
           Create ticket
         </PHeading>
-        <form className={styles.form} onSubmit={handleSubmit}>
+        <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <div className={styles.formGrid}>
-            <PInputText name="customer" label="Customer" required />
-            <PInputText name="address" label="Address" required />
+            <PInputText
+              name="customer"
+              label="Customer"
+              required
+              state={errors.customer ? "error" : "none"}
+              message={errors.customer}
+              onInput={() => clearFieldError("customer")}
+            />
+            <PInputText
+              name="address"
+              label="Address"
+              required
+              state={errors.address ? "error" : "none"}
+              message={errors.address}
+              onInput={() => clearFieldError("address")}
+            />
           </div>
-          <PTextarea name="issue" label="Issue" rows={4} required />
+          <PTextarea
+            name="issue"
+            label="Issue"
+            rows={4}
+            required
+            state={errors.issue ? "error" : "none"}
+            message={errors.issue}
+            onInput={() => clearFieldError("issue")}
+          />
           <PRadioGroup
             name="priority"
             label="Priority"
