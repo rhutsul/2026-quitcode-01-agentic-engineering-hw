@@ -90,14 +90,26 @@ cherry-picked був `ab/structured`, після виявлення бага —
 |---|---|---|---|---|---|---|---|---|
 | 1 | $1.52 | 4m 4s | 7m 38s | 222 | 1k | 8.7M | 101.5k | +103 / -36 |
 
-### Основна Claude Code сесія (Prompts 1–5 + інтеграція A/B)
+### Основна Claude Code сесія (Prompts 1–5 + setup + A/B evaluation/integration)
 
-**[ПОТРІБНІ ДАНІ З /usage ОСНОВНОЇ СЕСІЇ]**
+Фактичні дані з `/usage` (знято 2026-09-06T20:49:41.858Z). На відміну від
+таблиць Basic/Structured вище (кожна — окрема clean-context сесія рівно на
+один prompt), це **накопичувальні** цифри однієї-єдиної сесії, що охоплюють
+усе: Prompts 1–5, setup, підготовку A/B worktrees, і саму A/B evaluation/
+integration (cherry-pick/revert/cherry-pick, перевірку `AGENTS.md`, написання
+обох docs-файлів) — тобто істотно більше роботи, ніж один prompt.
 
-Точні cost/token/API-time/active-time метрики для основної сесії програмно
-з поточного середовища отримати не вдалось — інструменту для читання
-`/usage` немає. Щоб отримати ці числа: **запустіть `/usage` в основній
-Claude Code сесії** і підставте фактичні значення сюди замість плейсхолдера.
+| Model | Input | Output | Cache read | Cache write | Cost | API time | Wall time |
+|---|---|---|---|---|---|---|---|
+| Sonnet 5 | 1.6k | 5.1k | 226.8M | 1.7M | $10.48 | 14m | 22m |
+
+Plan limits на момент зняття: `session-0` 32% (reset 2026-09-06T23:29:59Z),
+`weekly_all-1` 4% (reset 2026-09-11T00:59:59Z). Local activity: 495 requests
+(24h) / 495 (7d).
+
+Як і для Basic/Structured, точний "total tokens" з округлених
+cache read/write та output значень свідомо не вираховувався — вище наведено
+рівно той breakdown, який показує сам Claude Code.
 
 ## Спостереження
 
