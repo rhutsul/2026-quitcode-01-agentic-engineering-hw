@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   PButton,
+  PButtonPure,
+  PDivider,
   PHeading,
   PInputText,
   PRadioGroup,
@@ -72,6 +74,10 @@ export default function Home() {
     setTickets([]);
   };
 
+  const handleDelete = (id: string) => {
+    setTickets((prev) => prev.filter((ticket) => ticket.id !== id));
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -92,19 +98,25 @@ export default function Home() {
   return (
     <main className={styles.page}>
       <div className={styles.intro}>
-        <PHeading tag="h1" size="xl">
+        <PHeading tag="h1" size="2xl" weight="bold">
           Fiber Ticket Desk
         </PHeading>
-        <PText color="contrast-medium">Fiber service ticket management</PText>
+        <PText color="contrast-medium" size="md">
+          Fiber service ticket management
+        </PText>
       </div>
+
+      <PDivider />
 
       <section className={styles.section}>
         <PHeading tag="h2" size="md">
           Create ticket
         </PHeading>
         <form className={styles.form} onSubmit={handleSubmit}>
-          <PInputText name="customer" label="Customer" required />
-          <PInputText name="address" label="Address" required />
+          <div className={styles.formGrid}>
+            <PInputText name="customer" label="Customer" required />
+            <PInputText name="address" label="Address" required />
+          </div>
           <PTextarea name="issue" label="Issue" rows={4} required />
           <PRadioGroup
             name="priority"
@@ -118,6 +130,8 @@ export default function Home() {
           <PButton type="submit">Create ticket</PButton>
         </form>
       </section>
+
+      <PDivider />
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
@@ -137,7 +151,7 @@ export default function Home() {
             </PText>
           </div>
         ) : (
-          <PTable caption="Fiber service tickets">
+          <PTable caption="Fiber service tickets" className={styles.table}>
             <PTableHead>
               <PTableHeadRow>
                 <PTableHeadCell>Customer</PTableHeadCell>
@@ -145,6 +159,7 @@ export default function Home() {
                 <PTableHeadCell>Issue</PTableHeadCell>
                 <PTableHeadCell>Priority</PTableHeadCell>
                 <PTableHeadCell>Severity</PTableHeadCell>
+                <PTableHeadCell>Actions</PTableHeadCell>
               </PTableHeadRow>
             </PTableHead>
             <PTableBody>
@@ -162,6 +177,16 @@ export default function Home() {
                     <PTag variant={getSeverity(ticket) === "Critical" ? "error" : "secondary"}>
                       {getSeverity(ticket)}
                     </PTag>
+                  </PTableCell>
+                  <PTableCell>
+                    <PButtonPure
+                      type="button"
+                      icon="delete"
+                      hideLabel
+                      onClick={() => handleDelete(ticket.id)}
+                    >
+                      {`Delete ticket for ${ticket.customer}`}
+                    </PButtonPure>
                   </PTableCell>
                 </PTableRow>
               ))}
