@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   PButton,
   PHeading,
@@ -36,8 +36,41 @@ const getSeverity = (ticket: Ticket): Severity =>
     ? "Critical"
     : "Normal";
 
+const STORAGE_KEY = "fiber-ticket-desk.tickets";
+
 export default function Home() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  // Load persisted tickets once the component has mounted in the browser.
+  // Reading localStorage during the initial render would differ from the
+  // server-rendered markup, so this intentionally runs client-side, after
+  // mount, as a one-time sync from an external store (not a render-time read).
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage; reading it during render would break SSR
+      if (stored) setTickets(JSON.parse(stored) as Ticket[]);
+    } catch {
+      // Ignore malformed or inaccessible storage and start with an empty list.
+    }
+    setIsHydrated(true);
+  }, []);
+
+  // Persist tickets on every change, but only after the initial load above
+  // has run, so we don't overwrite stored data with the empty initial state.
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+    } catch {
+      // Ignore storage write failures (e.g. quota exceeded, private mode).
+    }
+  }, [tickets, isHydrated]);
+
+  const handleClearAll = () => {
+    setTickets([]);
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,9 +120,16 @@ export default function Home() {
       </section>
 
       <section className={styles.section}>
-        <PHeading tag="h2" size="md">
-          Tickets
-        </PHeading>
+        <div className={styles.sectionHeader}>
+          <PHeading tag="h2" size="md">
+            Tickets
+          </PHeading>
+          {tickets.length > 0 && (
+            <PButton type="button" variant="secondary" onClick={handleClearAll}>
+              Clear all
+            </PButton>
+          )}
+        </div>
         {tickets.length === 0 ? (
           <div className={styles.empty}>
             <PText color="contrast-medium">
