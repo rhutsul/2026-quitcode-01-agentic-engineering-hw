@@ -21,6 +21,7 @@ import {
 import styles from "./page.module.css";
 
 type Priority = "Normal" | "High";
+type Severity = "Normal" | "Critical";
 
 type Ticket = {
   id: string;
@@ -29,6 +30,11 @@ type Ticket = {
   issue: string;
   priority: Priority;
 };
+
+const getSeverity = (ticket: Ticket): Severity =>
+  ticket.priority === "High" || ticket.issue.toLowerCase().includes("oos")
+    ? "Critical"
+    : "Normal";
 
 export default function Home() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -98,6 +104,7 @@ export default function Home() {
                 <PTableHeadCell>Address</PTableHeadCell>
                 <PTableHeadCell>Issue</PTableHeadCell>
                 <PTableHeadCell>Priority</PTableHeadCell>
+                <PTableHeadCell>Severity</PTableHeadCell>
               </PTableHeadRow>
             </PTableHead>
             <PTableBody>
@@ -109,6 +116,11 @@ export default function Home() {
                   <PTableCell>
                     <PTag variant={ticket.priority === "High" ? "warning" : "secondary"}>
                       {ticket.priority}
+                    </PTag>
+                  </PTableCell>
+                  <PTableCell>
+                    <PTag variant={getSeverity(ticket) === "Critical" ? "error" : "secondary"}>
+                      {getSeverity(ticket)}
                     </PTag>
                   </PTableCell>
                 </PTableRow>
