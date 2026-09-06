@@ -48,6 +48,20 @@ const getSeverity = (ticket: Ticket): Severity =>
 
 const STORAGE_KEY = "fiber-ticket-desk.tickets";
 
+// Validates a value parsed from localStorage actually has the shape of a
+// Ticket before it's trusted, instead of a bare `as Ticket[]` assertion.
+const isTicket = (value: unknown): value is Ticket => {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.customer === "string" &&
+    typeof candidate.address === "string" &&
+    typeof candidate.issue === "string" &&
+    (candidate.priority === "Normal" || candidate.priority === "High")
+  );
+};
+
 export default function Home() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -60,8 +74,11 @@ export default function Home() {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage; reading it during render would break SSR
-      if (stored) setTickets(JSON.parse(stored) as Ticket[]);
+      if (stored) {
+        const parsed: unknown = JSON.parse(stored);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage; reading it during render would break SSR
+        setTickets(Array.isArray(parsed) ? parsed.filter(isTicket) : []);
+      }
     } catch {
       // Ignore malformed or inaccessible storage and start with an empty list.
     }
