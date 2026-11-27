@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fiber Ticket Desk
 
-## Getting Started
+A small support desk for a fiber internet provider, built with Next.js (App
+Router) and the [Porsche Design System](https://designsystem.porsche.com/)
+React components. Data stays in the browser (`localStorage`).
 
-First, run the development server:
+## What it does
+
+- **Create a ticket:** Customer, Address, Issue (at least 10 characters) and
+  Priority (Normal / High). Errors are shown next to the field and disappear
+  as soon as the value becomes valid.
+- **Severity** is derived, and the rule is shown in the form: a ticket is
+  **Critical** when Priority is High, or when the issue says "OOS" or
+  "out of service" as a separate word ("choose" or "loose" do not count).
+- **Workflow:** each ticket has a status (Open → In progress → Resolved) and a
+  creation time.
+- **Find tickets:** search by customer, address or issue; filter by status
+  (default: everything not resolved) and severity. The list shows unresolved
+  before resolved, Critical before Normal, and newest first.
+- **Summary:** unresolved Critical, Open, In progress, Resolved and Total.
+- **Delete** one ticket, or **Clear all** after a confirmation dialog, with
+  Undo right after.
+
+## Stored data
+
+Key `fiber-ticket-desk.tickets` holds a JSON array of tickets.
+
+- Data is only written on a user action, never just by opening the page.
+- Tickets saved by the first version (without `status` / `createdAt`) are
+  loaded as Open with an unknown creation time ("—").
+- Records that are damaged or duplicated are not shown. The page says how many
+  were skipped, and the original value is copied to
+  `fiber-ticket-desk.tickets.backup` before anything is written.
+
+## Code layout
+
+| Path | Purpose |
+|---|---|
+| `src/lib/tickets.ts` | Types, severity rule, validation, parsing, filtering, sorting, summary (pure functions) |
+| `src/lib/storage.ts` | Reading/writing `localStorage`, backup of unreadable data |
+| `src/components/` | `TicketForm`, `TicketTable`, `TicketFilters`, `TicketStats`, `ClearAllDialog` |
+| `src/app/page.tsx` | Page state and wiring |
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # Vitest, src/lib/*.test.ts
+npm run typecheck
+npm run lint
+npm run build
+npm run check      # lint + typecheck + test + build
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/src/app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

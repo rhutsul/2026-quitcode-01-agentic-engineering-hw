@@ -28,33 +28,8 @@
   gap: 16px;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-}
-
-.formGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.table {
-  width: 100%;
-}
-
 .empty {
   padding: 24px 0;
-}
-
-@media (max-width: 560px) {
-  .formGrid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 600px) {
