@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BACKUP_KEY, loadTickets, saveTickets, STORAGE_KEY } from "./storage";
+import { BACKUP_KEY, isOnlyCopyAtRisk, loadTickets, saveTickets, STORAGE_KEY } from "./storage";
 
 const memoryStorage = (initial: Record<string, string> = {}) => {
   const data = new Map(Object.entries(initial));
@@ -75,7 +75,25 @@ describe("loadTickets", () => {
   });
 });
 
+describe("isOnlyCopyAtRisk", () => {
+  it("is true only when records were skipped and the backup failed", () => {
+    expect(isOnlyCopyAtRisk({ tickets: [], skipped: 1, backedUp: false })).toBe(true);
+    expect(isOnlyCopyAtRisk({ tickets: [], skipped: 1, backedUp: true })).toBe(false);
+    expect(isOnlyCopyAtRisk({ tickets: [], skipped: 0, backedUp: false })).toBe(false);
+  });
+});
+
 describe("saveTickets", () => {
+  it("reports a failed write instead of throwing", () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(saveTickets(storage, [])).toBe(false);
+  });
+
   it("round-trips through loadTickets", () => {
     const storage = memoryStorage();
     expect(saveTickets(storage, [valid as never])).toBe(true);

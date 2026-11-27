@@ -30,7 +30,8 @@ const EMPTY_DRAFT: TicketDraft = {
 };
 
 type Props = {
-  onCreate: (draft: TicketDraft) => void;
+  // Returns false when the ticket could not be saved; the input is kept then.
+  onCreate: (draft: TicketDraft) => boolean;
 };
 
 export function TicketForm({ onCreate }: Props) {
@@ -69,13 +70,13 @@ export function TicketForm({ onCreate }: Props) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    onCreate({
+    const saved = onCreate({
       customer: draft.customer.trim(),
       address: draft.address.trim(),
       issue: draft.issue.trim(),
       priority: draft.priority,
     });
-    setDraft(EMPTY_DRAFT);
+    if (saved) setDraft(EMPTY_DRAFT);
   };
 
   return (

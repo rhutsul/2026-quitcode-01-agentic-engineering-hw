@@ -60,6 +60,13 @@ export const loadTickets = (storage: KeyValueStorage): LoadResult => {
   return { tickets, skipped, backedUp };
 };
 
+// When some stored data could not be read AND could not be backed up, the
+// main key still holds the only copy of it. Any save would replace it with
+// the filtered list, so writes stay blocked until the user explicitly
+// accepts losing the unreadable records.
+export const isOnlyCopyAtRisk = (result: LoadResult): boolean =>
+  result.skipped > 0 && !result.backedUp;
+
 export const saveTickets = (storage: KeyValueStorage, tickets: Ticket[]): boolean => {
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(tickets));

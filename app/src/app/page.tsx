@@ -13,7 +13,7 @@ import { TicketFilters } from "@/components/TicketFilters";
 import { TicketForm } from "@/components/TicketForm";
 import { TicketStats } from "@/components/TicketStats";
 import { TicketTable } from "@/components/TicketTable";
-import { BACKUP_KEY, loadTickets, saveTickets } from "@/lib/storage";
+import { BACKUP_KEY, isOnlyCopyAtRisk, loadTickets, saveTickets } from "@/lib/storage";
 import {
   createTicket,
   DEFAULT_QUERY,
@@ -36,6 +36,11 @@ export default function Home() {
   // Last list removed by "Clear all", kept in memory so it can be undone.
   const [cleared, setCleared] = useState<Ticket[] | null>(null);
   const [query, setQuery] = useState<TicketQuery>(DEFAULT_QUERY);
+  // True while the main key holds the only copy of records we could not read
+  // (their backup failed). Saving would overwrite them, so it is blocked until
+  // the user explicitly accepts the loss.
+  const [writesBlocked, setWritesBlocked] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
   // Load persisted tickets once the component has mounted in the browser.
   // Reading localStorage during the initial render would differ from the
@@ -49,17 +54,26 @@ export default function Home() {
     if (result.skipped > 0) {
       setLoadNotice({ skipped: result.skipped, backedUp: result.backedUp });
     }
+    setWritesBlocked(isOnlyCopyAtRisk(result));
   }, []);
 
-  // Every user action goes through here: state and storage change together.
-  const commit = (next: Ticket[]) => {
+  // Every user action goes through here. Storage is written first; the screen
+  // changes only if the write succeeded, so what the user sees is what will
+  // still be there after a reload.
+  const commit = (next: Ticket[]): boolean => {
+    if (writesBlocked || !saveTickets(window.localStorage, next)) {
+      setSaveError(!writesBlocked);
+      return false;
+    }
+    setSaveError(false);
     setTickets(next);
-    saveTickets(window.localStorage, next);
+    return true;
   };
 
-  const handleCreate = (draft: TicketDraft) => {
-    commit([...tickets, createTicket(draft, crypto.randomUUID(), Date.now())]);
-    setCleared(null);
+  const handleCreate = (draft: TicketDraft): boolean => {
+    const saved = commit([...tickets, createTicket(draft, crypto.randomUUID(), Date.now())]);
+    if (saved) setCleared(null);
+    return saved;
   };
 
   const handleDelete = (id: string) => {
@@ -71,15 +85,12 @@ export default function Home() {
   };
 
   const handleConfirmClear = () => {
-    setCleared(tickets);
-    commit([]);
+    if (commit([])) setCleared(tickets);
     setConfirmClear(false);
   };
 
   const handleUndoClear = () => {
-    if (!cleared) return;
-    commit(cleared);
-    setCleared(null);
+    if (cleared && commit(cleared)) setCleared(null);
   };
 
   const summary = useMemo(() => summarize(tickets), [tickets]);
@@ -104,10 +115,29 @@ export default function Home() {
             `${loadNotice.skipped} saved record(s) were damaged or duplicated and are not shown. ` +
             (loadNotice.backedUp
               ? `The original data is kept in localStorage under "${BACKUP_KEY}".`
-              : "A backup copy could not be written, because browser storage is unavailable.")
+              : "A backup copy could not be written, so saving is paused: the next save would erase " +
+                "these records for good. Free up browser storage and reload, or discard them to continue.")
           }
+          {...(writesBlocked
+            ? {
+                actionLabel: "Discard them and continue",
+                actionIcon: "delete" as const,
+                onAction: () => {
+                  setWritesBlocked(false);
+                  setLoadNotice(null);
+                },
+              }
+            : { dismissButton: true, onDismiss: () => setLoadNotice(null) })}
+        />
+      )}
+
+      {saveError && (
+        <PInlineNotification
+          state="error"
+          heading="Changes were not saved"
+          description="Browser storage refused the write (it may be full or blocked). Nothing was changed; your form input is kept, so you can try again."
           dismissButton
-          onDismiss={() => setLoadNotice(null)}
+          onDismiss={() => setSaveError(false)}
         />
       )}
 
